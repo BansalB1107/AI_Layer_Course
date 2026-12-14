@@ -13,8 +13,8 @@ const { Client } = pg;
 
 // 2. Create terminal interface
 const rl = createInterface({
-  input: stdin,
-  output: stdout,
+    input: stdin,
+    output: stdout,
 });
 
 // 3. Store conversation history
@@ -22,71 +22,71 @@ const conversationHistory = [];
 
 // 4. Connect to Neon
 if (!process.env.DATABASE_URL) {
-  throw new Error("DATABASE_URL is missing from ../../.env");
+    throw new Error("DATABASE_URL is missing from ../../.env");
 }
 
 const client = new Client({
-  connectionString: process.env.DATABASE_URL,
-  ssl: { rejectUnauthorized: true },
+    connectionString: process.env.DATABASE_URL,
+    ssl: { rejectUnauthorized: true },
 });
 
 try {
-  await client.connect();
-  console.log("Connected to Neon!");
-  console.log("\nRAG Chat with Memory started. Type 'exit' to quit.");
+    await client.connect();
+    console.log("Connected to Neon!");
+    console.log("\nRAG Chat with Memory started. Type 'exit' to quit.");
 
-  // 5. Start the question loop
-  while (true) {
-    const question = await rl.question("\nYou: ");
+    // 5. Start the question loop
+    while (true) {
+        const question = await rl.question("\nYou: ");
 
-    if (question.trim().toLowerCase() === "exit") {
-      break;
-    }
+        if (question.trim().toLowerCase() === "exit") {
+            break;
+        }
 
-    if (!question.trim()) {
-      continue;
-    }
+        if (!question.trim()) {
+            continue;
+        }
 
-    // 6. Generate question embedding
-    const embeddingResult = await embed({
-      model: google.textEmbeddingModel("gemini-embedding-001"),
-      value: question,
-    });
+        // 6. Generate question embedding
+        const embeddingResult = await embed({
+            model: google.textEmbeddingModel("gemini-embedding-001"),
+            value: question,
+        });
 
-    const queryEmbedding =
-      `[${embeddingResult.embedding.join(",")}]`;
+        const queryEmbedding =
+            `[${embeddingResult.embedding.join(",")}]`;
 
-    // 7. Retrieve relevant chunks
-    const searchResult = await client.query(
-      `SELECT
+        // 7. Retrieve relevant chunks
+        const searchResult = await client.query(
+            `SELECT
          document_name,
          chunk_index,
          content
        FROM document_chunks
        ORDER BY embedding <=> $1::vector
        LIMIT $2`,
-      [queryEmbedding, 3]
-    );
+            [queryEmbedding, 3]
+        );
 
-    // 8. Combine retrieved chunks
-    const context = searchResult.rows
-      .map((row) => {
-        return `Document: ${row.document_name}
+        // 8. Combine retrieved chunks
+        const context = searchResult.rows
+            .map((row) => {
+                return `Document: ${row.document_name}
 Chunk: ${row.chunk_index}
 Content: ${row.content}`;
-      })
-      .join("\n\n");
+            })
+            .join("\n\n");
 
-    if (!context) {
-      console.log("\nAssistant: No relevant documents found.");
-      continue;
-    }
+        if (!context) {
+            console.log("\nAssistant: No relevant documents found.");
+            continue;
+        }
 
-    // 9. Generate answer using conversation history
-    const result = await generateText({
-      model: google("gemini-3.1-flash-lite"),
+        // 9. Generate answer using conversation history
+        const result = await generateText({
+            model: google("gemini-3.1-flash-lite"),
 
-      system: `You are a helpful company policy assistant.
+            system: `You are a helpful company policy assistant.
 
 Answer using only the provided document context.
 
@@ -98,41 +98,41 @@ clearly say that the information is not available.
 
 Do not invent policy details.`,
 
-      messages: [
-        ...conversationHistory,
-        {
-          role: "user",
-          content: `Document context:
+            messages: [
+                ...conversationHistory,
+                {
+                    role: "user",
+                    content: `Document context:
 
 ${context}
 
 User question: ${question}`,
-        },
-      ],
-    });
+                },
+            ],
+        });
 
-    // 10. Display answer
-    console.log("\nAssistant:", result.text);
+        // 10. Display answer
+        console.log("\nAssistant:", result.text);
 
-    // 11. Save conversation history
-    conversationHistory.push(
-      {
-        role: "user",
-        content: question,
-      },
-      {
-        role: "assistant",
-        content: result.text,
-      }
-    );
-  }
+        // 11. Save conversation history
+        conversationHistory.push(
+            {
+                role: "user",
+                content: question,
+            },
+            {
+                role: "assistant",
+                content: result.text,
+            }
+        );
+    }
 
 } catch (error) {
-  console.error("\nRAG Chat failed:", error.message);
+    console.error("\nRAG Chat failed:", error.message);
 } finally {
-  await client.end();
-  rl.close();
-  console.log("\nRAG Chat closed.");
+    await client.end();
+    rl.close();
+    console.log("\nRAG Chat closed.");
 }
 /*
 What is the return period?

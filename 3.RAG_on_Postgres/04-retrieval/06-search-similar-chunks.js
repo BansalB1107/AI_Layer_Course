@@ -21,8 +21,8 @@ const question = "What does the company policy say about refunds?";
 
 // 3. Generate an embedding for the question
 const result = await embed({
-  model: google.textEmbeddingModel("gemini-embedding-001"),
-  value: question,
+    model: google.textEmbeddingModel("gemini-embedding-001"),
+    value: question,
 });
 
 // 4. Convert the embedding into pgvector format
@@ -30,21 +30,21 @@ const queryEmbedding = `[${result.embedding.join(",")}]`;
 
 // 5. Connect to Neon
 if (!process.env.DATABASE_URL) {
-  throw new Error("DATABASE_URL is missing from ../../.env");
+    throw new Error("DATABASE_URL is missing from ../../.env");
 }
 
 const client = new Client({
-  connectionString: process.env.DATABASE_URL,
-  ssl: { rejectUnauthorized: true },
+    connectionString: process.env.DATABASE_URL,
+    ssl: { rejectUnauthorized: true },
 });
 
 try {
-  await client.connect();
-  console.log("Connected to Neon!");
+    await client.connect();
+    console.log("Connected to Neon!");
 
-  // 6. Find the 3 most similar chunks
-  const searchResult = await client.query(
-    `SELECT
+    // 6. Find the 3 most similar chunks
+    const searchResult = await client.query(
+        `SELECT
        document_name,
        chunk_index,
        content,
@@ -52,23 +52,23 @@ try {
      FROM document_chunks
      ORDER BY embedding <=> $1::vector
      LIMIT $2`,
-    [queryEmbedding, 3]
-  );
+        [queryEmbedding, 3]
+    );
 
-  // 7. Display the search results
-  console.log("\nUser question:", question);
-  console.log("\nMost relevant chunks:");
+    // 7. Display the search results
+    console.log("\nUser question:", question);
+    console.log("\nMost relevant chunks:");
 
-  searchResult.rows.forEach((row, index) => {
-    console.log(`\nResult ${index + 1}`);
-    console.log("Document:", row.document_name);
-    console.log("Chunk:", row.chunk_index);
-    console.log("Similarity:", Number(row.similarity).toFixed(4));
-    console.log("Content:", row.content);
-  });
+    searchResult.rows.forEach((row, index) => {
+        console.log(`\nResult ${index + 1}`);
+        console.log("Document:", row.document_name);
+        console.log("Chunk:", row.chunk_index);
+        console.log("Similarity:", Number(row.similarity).toFixed(4));
+        console.log("Content:", row.content);
+    });
 
 } catch (error) {
-  console.error("Search failed:", error.message);
+    console.error("Search failed:", error.message);
 } finally {
-  await client.end();
+    await client.end();
 }
