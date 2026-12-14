@@ -108,3 +108,8 @@ User question: ${question}`,
   rl.close();
   console.log("\nRAG Chat closed.");
 }
+/*Ask:
+1.What is the return period?
+2.What condition must products satisfy?
+3.How long do refunds take?
+*/
