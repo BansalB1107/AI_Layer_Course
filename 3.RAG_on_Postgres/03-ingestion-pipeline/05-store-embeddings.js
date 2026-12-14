@@ -13,7 +13,7 @@ const { Client } = pg;
 // 2. Load the document
 const documentName = "company-policy.txt";
 
-const document = await fs.readFile("../02-document-loading/company-policy.txt","utf-8");
+const document = await fs.readFile("../02-document-loading/company-policy.txt", "utf-8");
 
 const text = document.trim();
 
@@ -70,7 +70,7 @@ try {
   console.log("Total embeddings:", result.embeddings.length);
   console.log("Chunks stored successfully!");
 } catch (error) {
-  await client.query("ROLLBACK").catch(() => {});
+  await client.query("ROLLBACK").catch(() => { });
   console.error("Storage failed:", error.message);
 } finally {
   await client.end();

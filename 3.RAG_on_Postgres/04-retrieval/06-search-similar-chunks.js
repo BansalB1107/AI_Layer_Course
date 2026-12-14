@@ -1,4 +1,5 @@
-/*Create the HNSW index
+/*Till now basic must be clear so no need to remember code now, just focus on concepts and understanding
+Create the HNSW index
 On Neon:
 CREATE INDEX IF NOT EXISTS document_chunks_embedding_hnsw
 ON document_chunks
